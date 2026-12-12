@@ -65,6 +65,17 @@ begin
   insert into public.award_winners (award_id, season_id, player_id, poll_id)
   values ((select id from public.awards where code = 'pallone_oro'), tests.id('s2026'), tests.id('p3'), tests.id('poll'));
   assert (select count(*) from public.award_winners) = 1;
+  -- eliminare una votazione elimina i voti ma conserva il premio proclamato
+  delete from public.polls where id = tests.id('poll');
+  assert (select count(*) from public.award_winners where poll_id is null) = 1;
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.votes) = 0, 'voti eliminati con la votazione';
+end $$;
+set role authenticated;
+do $$ begin
+  null;
 end $$;
 reset role;
 
