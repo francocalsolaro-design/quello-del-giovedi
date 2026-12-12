@@ -1,26 +1,89 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Identità grafica: antracite + verde lime */
+@theme {
+  --color-ink: #0b0d0c;        /* sfondo */
+  --color-panel: #141816;      /* card */
+  --color-panel-2: #1c211e;    /* card in rilievo, input */
+  --color-line: #2a312d;       /* bordi */
+  --color-fg: #f1f4f2;         /* testo */
+  --color-muted: #96a19b;      /* testo secondario */
+  --color-lime: #c6ff3d;       /* accento */
+  --color-lime-dim: #9fd21f;
+  --color-pitch: #1f7a3f;      /* verde campo */
+  --color-danger: #ff5d5d;
+  --color-warn: #ffc247;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-ink);
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ink);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+/* Numeri allineati in tabelle e punteggi */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Spazio per la barra inferiore e la "home indicator" dell'iPhone */
+.pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
+}
+.bottom-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Componenti riutilizzabili */
+@utility input {
+  @apply w-full rounded-xl border border-line bg-panel-2 px-4 py-3 text-base text-fg placeholder:text-muted/70 outline-none transition focus:border-lime focus:ring-2 focus:ring-lime/30 disabled:opacity-50;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-muted;
+}
+@utility card {
+  @apply rounded-2xl border border-line bg-panel;
+}
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-lime text-ink hover:bg-lime-dim;
+}
+@utility btn-secondary {
+  @apply btn border border-line bg-panel-2 text-fg hover:border-muted;
+}
+@utility btn-ghost {
+  @apply btn text-muted hover:text-fg;
+}
+@utility btn-danger {
+  @apply btn border border-danger/40 bg-danger/10 text-danger hover:bg-danger/20;
+}
+@utility chip {
+  @apply inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-panel-2 px-4 text-sm font-medium text-muted transition;
+}
+@utility chip-active {
+  @apply border-lime bg-lime/10 text-lime;
+}
+@utility h-display {
+  @apply font-display font-bold uppercase tracking-wide;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
 }

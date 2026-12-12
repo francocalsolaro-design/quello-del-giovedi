@@ -609,7 +609,7 @@ create table public.votes (
   created_at    timestamptz not null default now(),
   primary key (poll_id, voter_id), -- un solo voto per premio
   constraint votes_candidate_fk foreign key (poll_id, candidate_id)
-    references public.poll_candidates (poll_id, player_id) on delete restrict
+    references public.poll_candidates (poll_id, player_id) on delete no action
 );
 
 create table public.award_winners (
