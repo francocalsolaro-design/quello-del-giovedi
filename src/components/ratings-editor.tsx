@@ -44,7 +44,7 @@ export function RatingsEditor({
         </div>
       ))}
       {error && <Notice tone="error">{error}</Notice>}
-      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] -mx-4 border-t border-line bg-ink/95 px-4 py-3 backdrop-blur">
+      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4rem)] -mx-4 border-t border-line bg-ink/95 px-4 py-3 backdrop-blur">
         <button
           type="button"
           className="btn-primary w-full"

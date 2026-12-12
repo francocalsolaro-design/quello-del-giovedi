@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { quickAddPlayerAction, saveMatchAction } from "@/app/(app)/partite/actions";
 import {
   autoFillConceded,
@@ -16,7 +16,7 @@ import {
   type DraftKeeper,
   type MatchDraft,
 } from "@/lib/match-form";
-import { formatRating, playerName } from "@/lib/format";
+import { formatDateLong, formatRating, playerName } from "@/lib/format";
 import type { Player, Side, Team } from "@/lib/types";
 import { IconAlert, IconCheck, IconPlus, IconSearch, IconTrash } from "./icons";
 import { Notice, TeamDot } from "./ui";
@@ -39,6 +39,10 @@ export function MatchWizard({ initial, players: initialPlayers, teams, lastSide,
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [ready, setReady] = useState(false);
+  // segnala quando la procedura è interattiva (usato anche dai test automatici)
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setReady(true), []);
 
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const issues = useMemo(() => validateDraft(draft), [draft]);
@@ -62,7 +66,7 @@ export function MatchWizard({ initial, players: initialPlayers, teams, lastSide,
   }
 
   return (
-    <div>
+    <div data-ready={ready ? "1" : undefined}>
       {/* Indicatore passi */}
       <ol className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {STEPS.map((s, i) => (
@@ -103,14 +107,14 @@ export function MatchWizard({ initial, players: initialPlayers, teams, lastSide,
       )}
 
       {/* Barra azioni */}
-      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-20 -mx-4 mt-6 border-t border-line bg-ink/95 px-4 py-3 backdrop-blur">
+      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4rem)] z-20 -mx-4 mt-6 border-t border-line bg-ink/95 px-4 py-3 backdrop-blur">
         {step < STEPS.length - 1 ? (
           <div className="grid grid-cols-[auto_1fr_1fr] gap-2">
-            <button type="button" className="btn-ghost px-3" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>
+            <button type="button" className="btn-ghost px-2 text-sm" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>
               Indietro
             </button>
             {!isCompleted ? (
-              <button type="button" className="btn-secondary" disabled={pending} onClick={() => save("draft")}>
+              <button type="button" className="btn-secondary whitespace-nowrap px-3 text-sm" disabled={pending} onClick={() => save("draft")}>
                 {pending ? "…" : "Salva bozza"}
               </button>
             ) : (
@@ -419,12 +423,12 @@ function StepTeams({ draft, teams, name, update }: { draft: MatchDraft; teams: R
 function Stepper({ value, onChange, label }: { value: number | null; onChange: (v: number) => void; label: string }) {
   const v = value ?? 0;
   return (
-    <div className="flex items-center justify-center gap-3" aria-label={label}>
-      <button type="button" className="btn-secondary h-12 w-12 px-0 text-2xl" onClick={() => onChange(Math.max(0, v - 1))} aria-label={`${label}: meno uno`}>
+    <div className="flex items-center justify-center gap-1.5" aria-label={label}>
+      <button type="button" className="btn-secondary h-11 min-h-11 w-11 px-0 text-2xl" onClick={() => onChange(Math.max(0, v - 1))} aria-label={`${label}: meno uno`}>
         −
       </button>
-      <span className="tabular w-14 text-center font-display text-5xl font-extrabold">{value ?? "–"}</span>
-      <button type="button" className="btn-secondary h-12 w-12 px-0 text-2xl" onClick={() => onChange(Math.min(99, v + 1))} aria-label={`${label}: più uno`}>
+      <span className="tabular w-11 text-center font-display text-5xl font-extrabold">{value ?? "–"}</span>
+      <button type="button" className="btn-secondary h-11 min-h-11 w-11 px-0 text-2xl" onClick={() => onChange(Math.min(99, v + 1))} aria-label={`${label}: più uno`}>
         +
       </button>
     </div>
@@ -444,7 +448,7 @@ function StepScore({ draft, teams, name, update }: { draft: MatchDraft; teams: R
 
   return (
     <div>
-      <div className="card grid grid-cols-2 gap-2 p-4">
+      <div className="card grid grid-cols-2 gap-1 px-2 py-4">
         {(["A", "B"] as Side[]).map((s) => (
           <div key={s} className="text-center">
             <div className="mb-2 flex items-center justify-center gap-2 text-sm font-semibold">
@@ -744,7 +748,7 @@ function StepSummary({
   return (
     <div className="space-y-4">
       <div className="card p-5 text-center">
-        <div className="mb-3 text-sm capitalize text-muted">{draft.played_on}</div>
+        <div className="mb-3 text-sm capitalize text-muted">{draft.played_on ? formatDateLong(draft.played_on) : "Data mancante"}</div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <span className="truncate text-right font-semibold">{teams.A.name}</span>
           <span className="tabular font-display text-5xl font-extrabold">
