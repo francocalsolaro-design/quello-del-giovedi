@@ -26,3 +26,4 @@ APP_PID=$!
 for i in $(seq 1 30); do curl -s -o /dev/null "http://localhost:$APP_PORT/login" && break; sleep 0.5; done
 
 BASE_URL="http://localhost:$APP_PORT" node tests/e2e/scenario.mjs
+BASE_URL="http://localhost:$APP_PORT" node tests/e2e/rivalry.mjs

@@ -73,6 +73,10 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/g
         </div>
       </div>
 
+      <Link href={`/giocatori/rivalita?a=${id}`} className="btn-secondary mb-5 min-h-11 w-full">
+        ⚔️ Sfida un rivale
+      </Link>
+
       <SeasonTabs seasons={seasons} current={seasonId} hrefFor={(sid) => `/giocatori/${id}${sid ? `?stagione=${sid}` : ""}`} />
 
       <div className="grid grid-cols-3 gap-2">

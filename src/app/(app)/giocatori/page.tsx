@@ -56,6 +56,9 @@ export default async function PlayersPage({ searchParams }: PageProps<"/giocator
               {f.label}
             </Link>
           ))}
+          <Link href="/giocatori/rivalita" className="chip ml-auto shrink-0 border-lime/40 text-lime">
+            ⚔️ Rivalità
+          </Link>
         </div>
       )}
 
