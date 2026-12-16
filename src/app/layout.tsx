@@ -35,7 +35,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="it" className={`${inter.variable} ${barlow.variable} h-full antialiased`}>
+    <html
+      lang="it"
+      className={`${inter.variable} ${barlow.variable} h-full antialiased`}
+      style={{ backgroundColor: "#0b0d0c" }}
+    >
       <body className="min-h-full">
         {children}
         <ServiceWorker />

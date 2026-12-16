@@ -130,3 +130,9 @@ Le funzioni future (convocazioni, notifiche push, condivisione grafiche su Whats
 ## 7. Backup
 - Supabase piano gratuito: nessun backup automatico garantito. Per questo l'app ha in Gestione un pulsante **Scarica backup** (file JSON con tutti i dati) e la guida spiega come fare un `pg_dump` completo.
 - Piano Pro di Supabase: backup giornalieri automatici.
+
+## Velocità
+
+- Le funzioni server di Vercel girano a **Francoforte** (`vercel.json`, `regions: ["fra1"]`), nella stessa zona del database Supabase. Senza questa impostazione Vercel le esegue negli Stati Uniti e ogni pagina attraversa l'oceano più volte (una per ogni lettura dal database).
+- `src/app/loading.tsx` mostra il logo all'apertura dell'app mentre si verifica l'accesso (niente schermata bianca); lo sfondo scuro è impostato anche direttamente su `<html>`.
+- `src/app/(app)/loading.tsx` mostra subito uno scheletro della pagina al tocco di un link, mentre i dati arrivano.

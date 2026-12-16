@@ -4,6 +4,7 @@
 import { chromium, devices } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
+import sharp from "sharp";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3100";
 const SHOTS = process.env.SHOTS_DIR ?? "/tmp/shots";
@@ -36,7 +37,15 @@ async function newPhone(device = "iPhone 13") {
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: false });
 const match = (t, re, msg) => assert.match(t, new RegExp(re.source, "i"), msg);
 const noMatch = (t, re, msg) => assert.doesNotMatch(t, new RegExp(re.source, "i"), msg);
-const text = async (page) => (await page.locator("main").innerText()).replace(/\s+/g, " ");
+// Attende che la schermata di caricamento sia sparita prima di leggere la pagina.
+const settled = async (page) => {
+  await page.waitForLoadState("load");
+  await page.locator('[aria-busy="true"]').first().waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+};
+const text = async (page) => {
+  await settled(page);
+  return (await page.locator("main").innerText()).replace(/\s+/g, " ");
+};
 
 async function signUp(page, name, email) {
   await page.goto(`${BASE}/registrati`);
@@ -54,7 +63,7 @@ const P = (i) => `Test${i} P.`; // nome visualizzato
 await step("1. Il primo account diventa amministratore", async () => {
   await signUp(admin, "Admin Test", "admin@test.local");
   assert.equal(new URL(admin.url()).pathname, "/");
-  assert.ok(await admin.getByRole("link", { name: "Gestione" }).isVisible());
+  await admin.getByRole("link", { name: "Gestione" }).waitFor({ state: "visible", timeout: 10000 });
   await shot(admin, "01-home-vuota");
 });
 
@@ -82,15 +91,29 @@ await step("3. Nomi delle squadre", async () => {
 });
 
 await step("4. Anagrafica: 10 giocatori", async () => {
-  for (const p of PLAYERS) {
+  for (const [i, p] of PLAYERS.entries()) {
     await admin.goto(`${BASE}/giocatori/nuovo`);
     await admin.fill("#first_name", p.first);
     await admin.fill("#last_name", p.last);
+    if (i === 0) {
+      // Foto (immagine generata al momento, 1200x900)
+      const png = await sharp({ create: { width: 1200, height: 900, channels: 3, background: "#3b82f6" } }).png().toBuffer();
+      await admin.locator('input[type="file"]').setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: png });
+      await admin.getByText("Cambia foto").waitFor();
+    }
     await admin.getByRole("button", { name: "Crea giocatore" }).click();
     await admin.waitForURL(/\/giocatori\/[0-9a-f-]{36}$/);
   }
   await admin.goto(`${BASE}/giocatori`);
   match(await text(admin), /10 in anagrafica/);
+  // Miniatura della foto: indirizzo stabile, WebP leggero, tenuta in memoria dal telefono
+  const src = await admin.locator('img[src^="/api/foto/"]').first().getAttribute("src");
+  assert.ok(src, "la foto compare nell'elenco giocatori");
+  const photo = await admin.request.get(`${BASE}${src}`);
+  assert.equal(photo.status(), 200);
+  assert.equal(photo.headers()["content-type"], "image/webp");
+  match(photo.headers()["cache-control"], /immutable/);
+  assert.ok((await photo.body()).length < 30_000, "miniatura leggera");
   // doppione rifiutato
   await admin.goto(`${BASE}/giocatori/nuovo`);
   await admin.fill("#first_name", "test1");
@@ -254,6 +277,7 @@ await step("10. Nuovo utente in attesa, approvazione dell'admin", async () => {
   await member.waitForURL(/\/attesa$/);
   await shot(member, "13-attesa-android");
   await member.goto(`${BASE}/gestione`);
+  await member.waitForURL(/\/attesa$/, { timeout: 10000 }).catch(() => {});
   match(member.url(), /\/attesa$/, "non approvato non entra in gestione");
   await admin.goto(`${BASE}/gestione/utenti`);
   await admin.getByRole("button", { name: "Approva accesso" }).click();
@@ -261,11 +285,17 @@ await step("10. Nuovo utente in attesa, approvazione dell'admin", async () => {
   await member.goto(`${BASE}/`);
   assert.equal(new URL(member.url()).pathname, "/");
   match(await text(member), /Ultima partita/);
+  await settled(member);
   assert.equal(await member.getByRole("link", { name: "Gestione" }).count(), 0);
   await member.goto(`${BASE}/gestione`);
+  // Con la schermata di caricamento il rinvio alla Home arriva in streaming:
+  // si attende l'indirizzo finale e si verifica che la gestione non compaia.
+  await member.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
   assert.equal(new URL(member.url()).pathname, "/", "un membro non entra in gestione");
+  noMatch(await text(member), /Scarica backup/, "un membro non vede la gestione");
   await member.goto(`${BASE}/partite/nuova`);
-  assert.equal(new URL(member.url()).pathname, "/");
+  await member.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+  assert.equal(new URL(member.url()).pathname, "/", "un membro non registra partite");
   await shot(member, "14-home-android");
 });
 

@@ -337,6 +337,12 @@ async function storage(req, res, url, body) {
     if (!f || !verify(url.searchParams.get("token"))) return send(res, 404, "not found");
     return send(res, 200, f.data, { "Content-Type": f.type });
   }
+  if ((m = /^\/object\/([^/]+)\/(.+)$/.exec(p)) && req.method === "GET") {
+    if (!(await isMember())) return send(res, 403, { message: "Unauthorized" });
+    const f = files.get(`${m[1]}/${m[2]}`);
+    if (!f) return send(res, 404, { message: "Object not found" });
+    return send(res, 200, f.data, { "Content-Type": f.type });
+  }
   if ((m = /^\/object\/([^/]+)\/(.+)$/.exec(p)) && req.method === "POST") {
     if (!(await isAdmin())) return send(res, 403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" });
     files.set(`${m[1]}/${m[2]}`, { type: req.headers["content-type"] ?? "application/octet-stream", data: body });
