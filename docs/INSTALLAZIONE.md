@@ -20,6 +20,7 @@ Opzione A, senza installare nulla (consigliata):
    - `supabase/migrations/20261212000200_stats_and_functions.sql`
    - `supabase/migrations/20261212000300_security.sql`
    - `supabase/migrations/20261212000400_storage.sql`
+   - `supabase/migrations/20261212000500_grants.sql` (indispensabile sui progetti Supabase creati dal 2026: senza, l'app mostra "A server error occurred")
 
 Opzione B, da terminale (per chi è pratico):
 ```bash

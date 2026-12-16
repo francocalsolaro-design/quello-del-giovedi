@@ -27,8 +27,10 @@ create table storage.buckets (id text primary key, name text, public boolean, fi
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets, name text);
 alter table storage.objects enable row level security;
 
--- Privilegi predefiniti come su Supabase
+-- Privilegi predefiniti come sui progetti Supabase creati dal 2026: le nuove
+-- tabelle dello schema public NON sono più concesse ad anon/authenticated.
+-- I permessi li dà la migrazione 20261212000500_grants.sql.
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on functions to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
