@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IconClock, IconPin, IconPlus, IconStar } from "@/components/icons";
+import { IconChevron, IconClock, IconPin, IconPlus, IconStar } from "@/components/icons";
 import { Avatar, Badge, EmptyState, MoreLink, ScoreLine, Section, StatTile } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
 import {
@@ -117,6 +117,23 @@ export default async function HomePage() {
           hint={season ? "partite in stagione" : "nessuna stagione attiva"}
         />
       </div>
+
+      {/* Riepilogo della stagione */}
+      {matches.length > 0 && (
+        <Link
+          href="/riepilogo"
+          className="card mt-4 flex items-center gap-4 border-lime/40 bg-gradient-to-r from-lime/15 to-panel p-4"
+        >
+          <span className="text-3xl" aria-hidden>
+            ✨
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="font-display text-xl font-bold uppercase">Riepilogo della stagione</div>
+            <div className="text-sm text-muted">Record, protagonisti e momenti migliori</div>
+          </div>
+          <IconChevron className="text-lime" />
+        </Link>
+      )}
 
       {/* Migliore della settimana */}
       {last && (
