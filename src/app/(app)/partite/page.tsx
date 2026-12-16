@@ -2,7 +2,7 @@ import Link from "next/link";
 import { IconChevron, IconPlus } from "@/components/icons";
 import { Badge, EmptyState, PageHeader, TeamDot } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
-import { getDrafts, getMatches, getPlayers, getSeasons, getTeams } from "@/lib/data";
+import { getDrafts, getMatches, getMatchPhotoUrls, getPlayers, getSeasons, getTeams } from "@/lib/data";
 import { formatDateShort, playerName } from "@/lib/format";
 import type { MatchRow, Side, Team } from "@/lib/types";
 
@@ -21,9 +21,10 @@ export default async function MatchesPage({ searchParams }: PageProps<"/partite"
     outcome: str(sp.esito) as "A" | "B" | "X" | null,
   };
   const [viewer, seasons, players, teams] = await Promise.all([getViewer(), getSeasons(), getPlayers(), getTeams()]);
-  const [allMatches, drafts] = await Promise.all([
+  const [allMatches, drafts, photos] = await Promise.all([
     getMatches({ ...filters, side: filters.playerId ? filters.side : null }),
     viewer?.isAdmin ? getDrafts() : Promise.resolve([]),
+    getMatchPhotoUrls(),
   ]);
   // "Squadra" vale insieme al giocatore (partite giocate in quella squadra); "Esito" filtra per risultato.
   const matches = filters.outcome ? allMatches.filter((m) => m.outcome === filters.outcome) : allMatches;
@@ -114,7 +115,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/partite"
         <ul className="space-y-2">
           {matches.map((m) => (
             <li key={m.id}>
-              <MatchCard match={m} teams={teams} />
+              <MatchCard match={m} teams={teams} photo={photos[m.id]} />
             </li>
           ))}
         </ul>
@@ -123,7 +124,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/partite"
   );
 }
 
-function MatchCard({ match: m, teams }: { match: MatchRow; teams: Record<Side, Team> }) {
+function MatchCard({ match: m, teams, photo }: { match: MatchRow; teams: Record<Side, Team>; photo?: string }) {
   const winA = m.outcome === "A";
   const winB = m.outcome === "B";
   return (
@@ -144,6 +145,16 @@ function MatchCard({ match: m, teams }: { match: MatchRow; teams: Record<Side, T
           <span className={`tabular font-display text-xl font-bold ${winB ? "text-fg" : "text-muted"}`}>{m.score_b}</span>
         </div>
       </div>
+      {photo && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`${photo}&f=mini`}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-line"
+        />
+      )}
       <IconChevron className="shrink-0 text-muted" />
     </Link>
   );

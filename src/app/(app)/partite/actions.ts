@@ -20,8 +20,10 @@ export async function saveMatchAction(
 export async function deleteMatchAction(id: string): Promise<{ error?: string }> {
   await requireAdmin();
   const supabase = await createClient();
+  const { data: photo } = await supabase.from("match_photos").select("path").eq("match_id", id).maybeSingle();
   const { error } = await supabase.from("matches").delete().eq("id", id);
   if (error) return { error: friendlyError(error) };
+  if (photo?.path) await supabase.storage.from("match-photos").remove([photo.path]);
   revalidatePath("/", "layout");
   redirect("/partite");
 }
@@ -72,4 +74,40 @@ export async function quickAddPlayerAction(input: {
   if (error) return { error: friendlyError(error) };
   revalidatePath("/giocatori");
   return { player: data as Player };
+}
+
+/** Foto della partita: arriva già ridimensionata dal browser come data URL JPEG. */
+export async function saveMatchPhotoAction(matchId: string, dataUrl: string): Promise<{ error?: string }> {
+  await requireAdmin();
+  const m = /^data:(image\/(jpeg|png|webp));base64,(.+)$/.exec(dataUrl);
+  if (!m) return { error: "Formato foto non valido. Usa una foto JPEG o PNG." };
+  const bytes = Buffer.from(m[3], "base64");
+  if (bytes.length > 5 * 1024 * 1024) return { error: "Foto troppo grande." };
+
+  const supabase = await createClient();
+  const { data: old } = await supabase.from("match_photos").select("path").eq("match_id", matchId).maybeSingle();
+  const path = `${matchId}/${Date.now()}.${m[2] === "jpeg" ? "jpg" : m[2]}`;
+  const up = await supabase.storage.from("match-photos").upload(path, bytes, { contentType: m[1], upsert: false });
+  if (up.error) return { error: `La foto non è stata caricata: ${up.error.message}` };
+  const { error } = old
+    ? await supabase.from("match_photos").update({ path }).eq("match_id", matchId)
+    : await supabase.from("match_photos").insert({ match_id: matchId, path });
+  if (error) {
+    await supabase.storage.from("match-photos").remove([path]);
+    return { error: friendlyError(error) };
+  }
+  if (old?.path) await supabase.storage.from("match-photos").remove([old.path]);
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function removeMatchPhotoAction(matchId: string): Promise<{ error?: string }> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data: old } = await supabase.from("match_photos").select("path").eq("match_id", matchId).maybeSingle();
+  const { error } = await supabase.from("match_photos").delete().eq("match_id", matchId);
+  if (error) return { error: friendlyError(error) };
+  if (old?.path) await supabase.storage.from("match-photos").remove([old.path]);
+  revalidatePath("/", "layout");
+  return {};
 }

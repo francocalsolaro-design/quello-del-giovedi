@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 // Backup completo in JSON, scaricabile solo dagli amministratori.
 // I voti delle votazioni sono esclusi per garantirne l'anonimato.
 const TABLES = [
-  "players", "teams", "seasons", "matches", "match_players", "goals", "goalkeeper_spells", "ratings",
+  "players", "teams", "seasons", "matches", "match_photos", "match_players", "goals", "goalkeeper_spells", "ratings",
   "awards", "polls", "poll_candidates", "award_winners", "announcements", "app_settings", "profiles", "audit_log",
 ] as const;
 
@@ -18,6 +18,8 @@ export async function GET() {
     const rows: unknown[] = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase.from(t).select("*").range(from, from + 999);
+      // match_photos esiste solo dopo la migrazione 6: se manca, la si salta
+      if (error && t === "match_photos") break;
       if (error) return NextResponse.json({ error: `Errore su ${t}: ${error.message}` }, { status: 500 });
       rows.push(...(data ?? []));
       if (!data || data.length < 1000) break;

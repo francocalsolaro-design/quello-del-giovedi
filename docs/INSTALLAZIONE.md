@@ -29,6 +29,8 @@ npx supabase link --project-ref <ID-PROGETTO>
 npx supabase db push
 ```
 
+Poi esegui anche `supabase/migrations/20261212000600_match_photos.sql` (foto delle partite). Se l'app è già in uso basta eseguire solo questo file: si può rilanciare senza problemi.
+
 Le migrazioni creano solo la struttura e il catalogo dei premi. **Non inseriscono giocatori o partite di prova**: l'archivio parte vuoto.
 
 ## 3. Configura l'accesso (Authentication)
