@@ -1,21 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmAction } from "@/components/confirm-action";
+import { MatchPhoto } from "@/components/match-photo";
 import { IconEdit, IconGlove, IconLock, IconStar, IconTrash, IconUnlock } from "@/components/icons";
 import { Badge, Notice, PageHeader, ScoreLine, Section, TeamDot } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
-import { getMatchDetail, getPlayersById, getTeams } from "@/lib/data";
+import { getMatchDetail, getMatchPhotoUrls, getPlayersById, getTeams } from "@/lib/data";
 import { formatDateLong, formatRating, playerName } from "@/lib/format";
 import type { Side } from "@/lib/types";
 import { deleteMatchAction, setRatingsLockedAction } from "../actions";
 
 export default async function MatchPage({ params }: PageProps<"/partite/[id]">) {
   const { id } = await params;
-  const [detail, viewer, teams, players] = await Promise.all([
+  const [detail, viewer, teams, players, photos] = await Promise.all([
     getMatchDetail(id),
     getViewer(),
     getTeams(),
     getPlayersById(),
+    getMatchPhotoUrls([id]),
   ]);
   if (!detail) notFound();
   const { match: m, goals, keepers, ratings } = detail;
@@ -69,6 +71,8 @@ export default async function MatchPage({ params }: PageProps<"/partite/[id]">) 
           ))}
         </div>
       </div>
+
+      <MatchPhoto matchId={m.id} url={photos[m.id] ?? null} canEdit={!!viewer?.isAdmin} />
 
       {viewer?.isAdmin && (
         <div className="mt-4 grid grid-cols-2 gap-3">

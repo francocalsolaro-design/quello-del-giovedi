@@ -223,3 +223,21 @@ export async function getLastSides(): Promise<Record<string, "A" | "B">> {
   for (const r of rows) if (!(r.player_id in out)) out[r.player_id] = r.side;
   return out;
 }
+
+/**
+ * Foto delle partite: indirizzo (stabile, con versione) servito da /api/foto-partita/[id].
+ * Senza elenco di id restituisce tutte le foto (una riga per partita: tabella piccola).
+ * Se la tabella non esiste ancora (migrazione 6 non eseguita) restituisce un elenco vuoto
+ * invece di bloccare la pagina.
+ */
+export async function getMatchPhotoUrls(matchIds?: string[]): Promise<Record<string, string>> {
+  if (matchIds?.length === 0) return {};
+  const sb = await createClient();
+  const q = sb.from("match_photos").select("match_id, path");
+  const { data } = await (matchIds ? q.in("match_id", matchIds) : q);
+  const out: Record<string, string> = {};
+  for (const r of (data ?? []) as { match_id: string; path: string }[]) {
+    out[r.match_id] = `/api/foto-partita/${r.match_id}?v=${encodeURIComponent(r.path.split("/").pop() ?? "")}`;
+  }
+  return out;
+}

@@ -10,6 +10,7 @@ const TABLES: Record<string, string> = {
   teams: "Squadra",
   seasons: "Stagione",
   matches: "Partita",
+  match_photos: "Foto partita",
   match_players: "Formazione",
   goals: "Gol",
   goalkeeper_spells: "Portiere",

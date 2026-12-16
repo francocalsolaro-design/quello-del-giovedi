@@ -4,28 +4,7 @@ import { savePlayerAction, type PlayerFormState } from "@/app/(app)/giocatori/ac
 import { PLAYER_ROLES, type Player } from "@/lib/types";
 import { SubmitButton } from "./submit-button";
 import { Notice } from "./ui";
-
-/** Ridimensiona la foto nel browser (max 600px, JPEG) per caricarla velocemente anche da telefono. */
-async function resize(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((res, rej) => {
-      const i = new Image();
-      i.onload = () => res(i);
-      i.onerror = () => rej(new Error("Immagine non leggibile"));
-      i.src = url;
-    });
-    const max = 600;
-    const scale = Math.min(1, max / Math.max(img.width, img.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.85);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
+import { resizeImage } from "@/lib/resize-image";
 
 export function PlayerForm({ player, photoUrl }: { player?: Player; photoUrl?: string | null }) {
   const [state, action] = useActionState<PlayerFormState, FormData>(savePlayerAction, {});
@@ -59,7 +38,7 @@ export function PlayerForm({ player, photoUrl }: { player?: Player; photoUrl?: s
                 if (!f) return;
                 try {
                   setPhotoError(null);
-                  const data = await resize(f);
+                  const data = await resizeImage(f, 600);
                   setPhotoData(data);
                   setPreview(data);
                 } catch {

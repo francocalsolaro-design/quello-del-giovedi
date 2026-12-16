@@ -191,6 +191,50 @@ await step("5. Registrazione partita completa con la procedura guidata", async (
   await shot(admin, "08-scheda-partita");
 });
 
+await step("5b. Foto della partita: caricamento, miniatura, sostituzione", async () => {
+  await admin.goto(matchUrl);
+  await admin.waitForLoadState("networkidle"); // pagina pronta a reagire alla scelta del file
+  const big = await sharp({ create: { width: 4000, height: 3000, channels: 3, background: "#16a34a" } }).jpeg().toBuffer();
+  await admin.locator('input[type="file"]').setInputFiles({ name: "partita.jpg", mimeType: "image/jpeg", buffer: big });
+  await admin.getByText("Cambia foto").waitFor({ timeout: 20000 });
+  await admin.locator('img[src^="/api/foto-partita/"]').waitFor();
+  const src = await admin.locator('img[alt="Foto della partita"]').getAttribute("src");
+  assert.ok(src?.startsWith("/api/foto-partita/"), "dopo il salvataggio la foto arriva dal server");
+  const full = await admin.request.get(`${BASE}${src}`);
+  assert.equal(full.status(), 200);
+  assert.equal(full.headers()["content-type"], "image/webp");
+  match(full.headers()["cache-control"], /immutable/);
+  const meta = await sharp(await full.body()).metadata();
+  assert.equal(meta.width, 1200, "foto intera ridotta a 1200 px");
+  await shot(admin, "08b-foto-partita");
+  // Elenco partite: miniatura leggera
+  await admin.goto(`${BASE}/partite`);
+  const mini = await admin.locator('img[src*="f=mini"]').first().getAttribute("src");
+  assert.ok(mini, "miniatura nell'elenco partite");
+  const thumb = await admin.request.get(`${BASE}${mini}`);
+  assert.equal(thumb.status(), 200);
+  assert.ok((await thumb.body()).length < 15_000, "miniatura leggera");
+  // Sostituzione: cambia l'indirizzo (nuova versione)
+  await admin.goto(matchUrl);
+  await admin.waitForLoadState("networkidle");
+  const png = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#dc2626" } }).png().toBuffer();
+  await admin.locator('input[type="file"]').setInputFiles({ name: "altra.png", mimeType: "image/png", buffer: png });
+  await admin.waitForFunction(
+    (old) => document.querySelector('img[alt="Foto della partita"]')?.getAttribute("src") !== old &&
+      document.querySelector('img[alt="Foto della partita"]')?.getAttribute("src")?.startsWith("/api/foto-partita/"),
+    src,
+    { timeout: 20000 },
+  );
+  // Rimozione e nuovo caricamento (resta una foto per i controlli successivi)
+  await admin.getByRole("button", { name: "Rimuovi foto" }).click();
+  await admin.getByRole("button", { name: "Rimuovi", exact: true }).click();
+  await admin.getByText("Aggiungi foto della partita").waitFor();
+  assert.equal(await admin.locator('img[alt="Foto della partita"]').count(), 0);
+  assert.equal((await admin.request.get(`${BASE}${src}`)).status(), 404);
+  await admin.locator('input[type="file"]').setInputFiles({ name: "partita.jpg", mimeType: "image/jpeg", buffer: big });
+  await admin.getByText("Cambia foto").waitFor({ timeout: 20000 });
+});
+
 await step("6. Statistiche e classifiche aggiornate", async () => {
   await admin.goto(`${BASE}/classifiche`);
   let t = await text(admin);
@@ -297,6 +341,11 @@ await step("10. Nuovo utente in attesa, approvazione dell'admin", async () => {
   await member.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
   assert.equal(new URL(member.url()).pathname, "/", "un membro non registra partite");
   await shot(member, "14-home-android");
+  // Il membro vede la foto della partita ma non può cambiarla
+  await member.goto(matchUrl);
+  await member.locator('img[alt="Foto della partita"]').waitFor();
+  assert.equal(await member.getByText("Cambia foto").count(), 0, "un membro non cambia la foto");
+  assert.equal(await member.locator('input[type="file"]').count(), 0);
 });
 
 await step("11. Votazione anonima: un voto a testa, risultati solo a chiusura", async () => {

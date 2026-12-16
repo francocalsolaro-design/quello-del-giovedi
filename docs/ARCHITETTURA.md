@@ -136,3 +136,9 @@ Le funzioni future (convocazioni, notifiche push, condivisione grafiche su Whats
 - Le funzioni server di Vercel girano a **Francoforte** (`vercel.json`, `regions: ["fra1"]`), nella stessa zona del database Supabase. Senza questa impostazione Vercel le esegue negli Stati Uniti e ogni pagina attraversa l'oceano più volte (una per ogni lettura dal database).
 - `src/app/loading.tsx` mostra il logo all'apertura dell'app mentre si verifica l'accesso (niente schermata bianca); lo sfondo scuro è impostato anche direttamente su `<html>`.
 - `src/app/(app)/loading.tsx` mostra subito uno scheletro della pagina al tocco di un link, mentre i dati arrivano.
+
+## Foto delle partite
+
+- Una foto per partita, tabella `match_photos` (chiave = partita) + bucket privato `match-photos` (migrazione 6). La vedono i membri approvati, la gestisce l'admin dalla scheda partita.
+- Il browser riduce la foto (lato lungo 1600 px, JPEG) prima dell'invio; `/api/foto-partita/[id]` la serve in WebP: intera (1200 px) nella scheda, miniatura (`?f=mini`, 160 px) nell'elenco partite. Indirizzo con versione e cache lunga, come le foto dei giocatori.
+- Eliminando la partita si eliminano anche il riferimento e il file.

@@ -2,7 +2,7 @@
 // Strategia: i DATI non vengono mai messi in cache (devono essere sempre
 // aggiornati e uguali su tutti i dispositivi). In cache vanno solo
 // grafica e file statici, più una pagina "Sei offline".
-const VERSION = "qdg-v2";
+const VERSION = "qdg-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const PRECACHE = ["/offline", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/logo.svg"];
 
@@ -33,7 +33,7 @@ self.addEventListener("fetch", (event) => {
 
   // File statici con nome versionato: cache-first.
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/splash/") ||
-    url.pathname.startsWith("/api/foto/")) {
+    url.pathname.startsWith("/api/foto/") || url.pathname.startsWith("/api/foto-partita/")) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>
