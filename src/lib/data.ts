@@ -203,17 +203,12 @@ export async function getAnnouncements(limit = 5): Promise<Announcement[]> {
 
 /** Link firmati (validi 1 ora) per le foto nel bucket privato. */
 export async function getPhotoUrls(players: Player[]): Promise<Record<string, string>> {
-  const withPhoto = players.filter((p) => p.photo_url);
-  if (withPhoto.length === 0) return {};
-  const sb = await createClient();
-  const { data } = await sb.storage.from("player-photos").createSignedUrls(
-    withPhoto.map((p) => p.photo_url as string),
-    3600,
-  );
+  // Nessuna chiamata a Supabase qui: le miniature le serve /api/foto/[id],
+  // con un indirizzo stabile che il telefono tiene in memoria.
   const out: Record<string, string> = {};
-  data?.forEach((d, i) => {
-    if (d.signedUrl) out[withPhoto[i].id] = d.signedUrl;
-  });
+  for (const p of players) {
+    if (p.photo_url) out[p.id] = `/api/foto/${p.id}?v=${encodeURIComponent(p.photo_url.split("/").pop() ?? "")}`;
+  }
   return out;
 }
 

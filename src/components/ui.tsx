@@ -88,7 +88,7 @@ export function Avatar({
   const style = { width: size, height: size, fontSize: size * 0.38 };
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" style={style} className="shrink-0 rounded-full object-cover ring-1 ring-line" />;
+    return <img src={url} alt="" loading="lazy" decoding="async" style={style} className="shrink-0 rounded-full object-cover ring-1 ring-line" />;
   }
   return (
     <span
